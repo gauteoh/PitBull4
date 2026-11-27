@@ -144,6 +144,7 @@
 <Script file="Forever\Modules\PhaseIcon\PhaseIcon.lua"/>
 <Script file="Forever\Modules\Portrait\Portrait.lua"/>
 <Script file="Forever\Modules\PowerBar\PowerBar.lua"/>
+<Script file="Forever\Modules\ManaSpark\ManaSpark.lua"/>
 <Script file="Forever\Modules\PvPIcon\PvPIcon.lua"/>
 <Script file="Modules\QuestIcon\QuestIcon.lua"/>
 <Script file="Forever\Modules\RaidTargetIcon\RaidTargetIcon.lua"/>

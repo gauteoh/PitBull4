@@ -1637,6 +1637,7 @@ function PitBull4:LoadModules()
 		PitBull4_HostilityFader = true,
 		PitBull4_LeaderIcon = true,
 		PitBull4_LuaTexts = true,
+		PitBull4_ManaSpark = true,
 		PitBull4_MasterLooterIcon = true,
 		PitBull4_PhaseFader = true,
 		PitBull4_PhaseIcon = true,
