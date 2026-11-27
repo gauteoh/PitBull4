@@ -161,11 +161,13 @@ local NATIVE_DISPEL_TEXTURE_OPTIONS = {
 	showWithoutDispelType = false,
 }
 
+local dispel_texture_style = Enum.CustomAuraButtonDispelTypeTextureStyle
 local BLIZZARD_AURA_BORDER_OPTIONS = {
 	showAlways = false,
 	showWhenHarmful = true,
 	showWhenHelpful = true,
 	showWithoutDispelType = false,
+	style = dispel_texture_style and dispel_texture_style.PreserveAsset or 3,
 }
 
 local growth_map = {
@@ -421,15 +423,10 @@ local function native_border_hidden(style)
 	return style and (style.style == "none" or (style.style == "solid" and style.thickness <= 0))
 end
 
-local function apply_custom_native_border(button, style, size)
-	if not style or style.style == "default" then return false end
-	if style.style == "blizzard" or native_border_hidden(style) then return true end
-
-	local thickness = math_min(style.thickness, size / 2)
-	local r, g, b, a = unpack(style.color)
+local function create_native_border_edges(button, size, thickness, initialize)
+	thickness = math_min(thickness, size / 2)
 	for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
 		local texture = button:CreateTexture(nil, "BORDER")
-		texture:SetColorTexture(r, g, b, a)
 		if edge == "TOP" or edge == "BOTTOM" then
 			texture:SetPoint(edge .. "LEFT", button, edge .. "LEFT")
 			texture:SetPoint(edge .. "RIGHT", button, edge .. "RIGHT")
@@ -439,6 +436,24 @@ local function apply_custom_native_border(button, style, size)
 			texture:SetPoint("BOTTOM" .. edge, button, "BOTTOM" .. edge, 0, thickness)
 			texture:SetWidth(thickness)
 		end
+		initialize(texture)
+	end
+end
+
+local function apply_custom_native_border(button, style, size)
+	if not style or style.style == "default" then return false end
+	if native_border_hidden(style) then return true end
+
+	if style.style == "blizzard" then
+		create_native_border_edges(button, size, 1, function(texture)
+			texture:SetTexture([[Interface\Buttons\WHITE8X8]])
+			button:AddDispelTypeTexture(texture, BLIZZARD_AURA_BORDER_OPTIONS)
+		end)
+	else
+		local r, g, b, a = unpack(style.color)
+		create_native_border_edges(button, size, style.thickness, function(texture)
+			texture:SetColorTexture(r, g, b, a)
+		end)
 	end
 	return true
 end
@@ -900,12 +915,10 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 		end
 	end
 
-	if not border_hidden then
+	if not border_hidden and (not style or style.style ~= "blizzard") then
 		local dispel = button:CreateTexture(nil, "BORDER")
 		dispel:SetAllPoints(button)
-		local dispel_options = style and style.style == "blizzard"
-			and BLIZZARD_AURA_BORDER_OPTIONS or NATIVE_DISPEL_TEXTURE_OPTIONS
-		button:AddDispelTypeTexture(dispel, dispel_options)
+		button:AddDispelTypeTexture(dispel, NATIVE_DISPEL_TEXTURE_OPTIONS)
 	end
 
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
