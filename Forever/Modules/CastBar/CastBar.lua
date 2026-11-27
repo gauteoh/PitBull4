@@ -14,8 +14,7 @@ local function EvaluateColorValuesFromBoolean(boolean, valueIfTrue, valueIfFalse
 	local r = EvaluateColorValueFromBoolean(boolean, valueIfTrue.r, valueIfFalse.r)
 	local g = EvaluateColorValueFromBoolean(boolean, valueIfTrue.g, valueIfFalse.g)
 	local b = EvaluateColorValueFromBoolean(boolean, valueIfTrue.b, valueIfFalse.b)
-	local a = EvaluateColorValueFromBoolean(boolean, valueIfTrue.a or 1, valueIfFalse.a or 1)
-	return r, g, b, a
+	return r, g, b
 end
 
 PitBull4_CastBar:SetModuleType("secret_bar")
@@ -36,7 +35,6 @@ PitBull4_CastBar:SetDefaults({
 	channel_uninterruptible_color = { 96/255, 180/255, 211/255 },
 })
 
-local unit_cast_ids = {}
 local cast_data = {}
 
 local timer_frame = CreateFrame("Frame")
@@ -50,7 +48,6 @@ timer_frame:SetScript("OnUpdate", function(self)
 			(not data.stop_time and not data.casting and not data.channeling)
 		then
 			cast_data[unit_key] = del(data)
-			unit_cast_ids[unit_key] = nil
 			cleared_units = cleared_units or {}
 			cleared_units[unit_key] = true
 		end
@@ -73,7 +70,6 @@ timer_frame:SetScript("OnUpdate", function(self)
 	end
 
 	if not next(cast_data) then
-		wipe(unit_cast_ids)
 		self:Hide()
 	end
 end)
@@ -122,6 +118,9 @@ end
 
 function PitBull4_CastBar:OnDisable()
 	timer_frame:Hide()
+	for unit, data in pairs(cast_data) do
+		cast_data[unit] = del(data)
+	end
 end
 
 function PitBull4_CastBar:UNIT_SPELLCAST_START(event, unit, _, _, cast_id)
@@ -142,20 +141,17 @@ function PitBull4_CastBar:INSTANCE_ENCOUNTER_ENGAGE_UNIT(event)
 	-- boss1..MAX_BOSS_FRAMES trips the DEBUG guard in Main.lua.
 	for i = 1, _G.MAX_BOSS_FRAMES or 5 do
 		local unit = ("boss%d"):format(i)
-		unit_cast_ids[unit] = nil
 		cast_data[unit] = cast_data[unit] and del(cast_data[unit]) or nil
 		self:UpdateInfo(event, unit)
 	end
 end
 
 function PitBull4_CastBar:PLAYER_TARGET_CHANGED()
-	unit_cast_ids.target = nil
 	cast_data.target = cast_data.target and del(cast_data.target) or nil
 	self:UpdateForUnitID("target")
 end
 
 function PitBull4_CastBar:PLAYER_FOCUS_CHANGED()
-	unit_cast_ids.focus = nil
 	cast_data.focus = cast_data.focus and del(cast_data.focus) or nil
 	self:UpdateForUnitID("focus")
 end
@@ -176,13 +172,19 @@ function PitBull4_CastBar:GetValue(frame)
 
 	local db = self:GetLayoutDB(frame)
 	if not data then
+		if frame.force_show then
+			return self:GetExampleValue(frame)
+		end
 		if db.auto_hide then
 			return nil
 		end
 		return 0, nil, nil
 	end
 
-	local icon = db.show_icon and data.icon or nil
+	local icon
+	if db.show_icon then
+		icon = data.icon
+	end
 
 	if data.casting or data.channeling then
 		if data.direction == Enum.StatusBarTimerDirection.RemainingTime then
@@ -206,6 +208,9 @@ end
 function PitBull4_CastBar:GetColor(frame, value)
 	local data = cast_data[frame.unit]
 	if not data then
+		if frame.force_show then
+			return self:GetExampleColor(frame)
+		end
 		return 0, 0, 0, 0
 	end
 
@@ -241,7 +246,7 @@ end
 function PitBull4_CastBar:GetBackgroundColor(frame)
 	local data = cast_data[frame.unit]
 	if not data then
-		if not self:GetLayoutDB(frame).idle_background then
+		if not frame.force_show and not self:GetLayoutDB(frame).idle_background then
 			return nil, nil, nil, 0
 		end
 	elseif data.stop_time then
@@ -284,7 +289,6 @@ function PitBull4_CastBar:UpdateInfo(event, unit, event_cast_id, interrupted_by)
 		if data then
 			cast_data[unit] = del(data)
 		end
-		unit_cast_ids[unit] = nil
 		-- When this is an actual spellcast event, force one visible update so the
 		-- old spell text/icon is cleared.  Do not do this for lazy nil-event refreshes
 		-- from GetValue(), otherwise that can recurse through Update().
@@ -294,7 +298,6 @@ function PitBull4_CastBar:UpdateInfo(event, unit, event_cast_id, interrupted_by)
 		return
 	end
 
-	unit_cast_ids[unit] = unit
 	if not data then
 		data = new()
 		cast_data[unit] = data
@@ -339,7 +342,6 @@ function PitBull4_CastBar:UpdateInfo(event, unit, event_cast_id, interrupted_by)
 	-- not casting
 	if not data.spell then
 		cast_data[unit] = del(data)
-		unit_cast_ids[unit] = nil
 		if event then
 			self:UpdateForUnitID(unit)
 		end
@@ -388,7 +390,6 @@ PitBull4_CastBar:SetLayoutOptionsFunction(function(self)
 		type = "select",
 		values = function(info)
 			local db = PitBull4.Options.GetLayoutDB(self)
-			local icon_on_left = db.icon_on_left
 			local side = db.side
 			local reverse = db.reverse
 
@@ -550,5 +551,6 @@ PitBull4_CastBar:SetColorOptionsFunction(function(self)
 		self.db.profile.global.channel_interruptible_color = { 0, 0, 1 }
 		self.db.profile.global.channel_uninterruptible_color = { 96/255, 180/255, 211/255 }
 		update_colors()
+		self:UpdateAll()
 	end
 end)

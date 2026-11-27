@@ -1,25 +1,46 @@
 local StatusBar = {}
 
+local function layout_icon(control)
+	local icon = control.icon
+	if not icon or not icon:IsShown() then return end
+
+	local vertical = control:GetOrientation() == "VERTICAL"
+	local first = control.icon_position ~= control:GetReverseFill()
+	local edge
+	if vertical then
+		edge = first and "BOTTOM" or "TOP"
+	else
+		edge = first and "LEFT" or "RIGHT"
+	end
+
+	local size = math.min(control:GetWidth(), control:GetHeight())
+	icon:SetSize(size, size)
+	icon:ClearAllPoints()
+	icon:SetPoint(edge, control, edge)
+end
 
 function StatusBar:SetIcon(value)
-	-- if self.icon_path == value then
-	-- 	return
-	-- end
+	local secret = issecretvalue(value)
+	if not secret and not issecretvalue(self.icon_path) and value == self.icon_path then
+		return
+	end
 
 	self.icon_path = value
-	-- if value then
-	-- 	if not self.icon then
-	-- 		self.icon = PitBull4.Controls.MakeTexture(self, "ARTWORK")
-	-- 		self.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-	-- 		-- fix_orientation(self)
-	-- 	end
-	-- 	self.icon:SetTexture(value)
-	-- else
-	-- 	if self.icon then
-	-- 		self.icon = self.icon:Delete()
-	-- 		-- fix_orientation(self)
-	-- 	end
-	-- end
+	if not secret and value == nil then
+		if self.icon then
+			self.icon:Hide()
+			self.icon:SetTexture(nil)
+		end
+		return
+	end
+
+	if not self.icon then
+		self.icon = self:CreateTexture(nil, "OVERLAY")
+		self.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	end
+	self.icon:SetTexture(value)
+	self.icon:Show()
+	layout_icon(self)
 end
 function StatusBar:GetIcon()
 	return self.icon_path
@@ -31,7 +52,7 @@ function StatusBar:SetIconPosition(value)
 	end
 
 	self.icon_position = value
-	-- fix_orientation(self)
+	layout_icon(self)
 end
 function StatusBar:GetIconPosition()
 	return self.icon_position
@@ -97,13 +118,6 @@ local function anchor_bg(control)
 	end
 end
 
-local StatusBar_scripts = {}
-
-function StatusBar:OnSizeChanged()
-	self:SetValue(self.value)
-end
-
-
 PitBull4.Controls.MakeNewControlType("StatusBar", "StatusBar", function(control)
 	-- onCreate
 	control:EnableMouse(false)
@@ -115,16 +129,16 @@ PitBull4.Controls.MakeNewControlType("StatusBar", "StatusBar", function(control)
 	for k,v in pairs(StatusBar) do
 		control[k] = v
 	end
-	for k,v in pairs(StatusBar_scripts) do
-		control:SetScript(k, v)
-	end
 
 	anchor_bg(control)
 	hooksecurefunc(control, "SetStatusBarTexture", anchor_bg)
 	hooksecurefunc(control, "SetOrientation", anchor_bg)
 	hooksecurefunc(control, "SetReverseFill", anchor_bg)
+	hooksecurefunc(control, "SetOrientation", layout_icon)
+	hooksecurefunc(control, "SetReverseFill", layout_icon)
+	control:HookScript("OnSizeChanged", layout_icon)
 end, function(control)
 	-- onRetrieve
 end, function(control)
-	-- onDelete
+	control:SetIcon(nil)
 end)

@@ -346,9 +346,9 @@ function call_color_function(self, frame)
 		end
 	end
 
-	local r, g, b, _, override
+	local r, g, b, opacity, override
 	if frame.unit and UnitExists(unit) then
-		r, g, b, _, override = self:GetColor(frame)
+		r, g, b, opacity, override = self:GetColor(frame)
 	end
 
 	-- Identity-derived class and reaction overrides cannot inspect target or
@@ -404,9 +404,9 @@ function call_color_function(self, frame)
 		end
 	end
 	if unit and not UnitExists(unit) and frame.force_show and self.GetExampleColor then
-		r, g, b = self:GetExampleColor(frame)
+		r, g, b, opacity = self:GetExampleColor(frame)
 	end
-	return r, g, b, alpha
+	return r, g, b, alpha * (opacity or 1)
 end
 
 local function normal_to_bg_color(r, g, b, a)
@@ -442,7 +442,7 @@ function call_background_color_function(self, frame, fg_r, fg_g, fg_b)
 		return 0.08, 0.08, 0.08, alpha
 	end
 
-	local r, g, b, _, override
+	local r, g, b, opacity, override
 	if is_secret_fg_color and self.GetSecretBackgroundColor then
 		r, g, b = self:GetSecretBackgroundColor(frame)
 		if r then
@@ -459,18 +459,18 @@ function call_background_color_function(self, frame, fg_r, fg_g, fg_b)
 		return nil, nil, nil, alpha
 	end
 	if frame.unit and UnitExists(frame.unit) then
-		r, g, b, _, override = self:GetBackgroundColor(frame)
+		r, g, b, opacity, override = self:GetBackgroundColor(frame)
 	end
 	if not override and custom_background then
-		return custom_background[1], custom_background[2], custom_background[3], alpha
+		return custom_background[1], custom_background[2], custom_background[3], alpha * (opacity or 1)
 	end
 	if (not frame.unit or not UnitExists(frame.unit)) and frame.force_show and self.GetExampleBackgroundColor then
-		r, g, b = self:GetExampleBackgroundColor(frame)
+		r, g, b, opacity = self:GetExampleBackgroundColor(frame)
 	end
 	if not r and not is_secret_fg_color then
 		r, g, b = normal_to_bg_color(fg_r, fg_g, fg_b)
 	end
-	return r, g, b, alpha
+	return r, g, b, alpha * (opacity or 1)
 end
 
 function call_texture_function(self, frame)
