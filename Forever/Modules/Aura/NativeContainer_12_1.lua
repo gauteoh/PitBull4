@@ -410,7 +410,36 @@ local function get_ownership_icon_size(db, cfg, kind, ownership)
 	return base
 end
 
+local function apply_custom_native_border(button, style, size)
+	if not style or style.style == "default" then return false end
+	if style.style == "none" then return true end
+
+	local thickness = math_min(style.thickness, size / 2)
+	local r, g, b, a = unpack(style.color)
+	for _, edge in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+		local texture = button:CreateTexture(nil, "BORDER")
+		texture:SetColorTexture(r, g, b, a)
+		if edge == "TOP" or edge == "BOTTOM" then
+			texture:SetPoint(edge .. "LEFT", button, edge .. "LEFT")
+			texture:SetPoint(edge .. "RIGHT", button, edge .. "RIGHT")
+			texture:SetHeight(thickness)
+		else
+			texture:SetPoint("TOP" .. edge, button, "TOP" .. edge, 0, -thickness)
+			texture:SetPoint("BOTTOM" .. edge, button, "BOTTOM" .. edge, 0, thickness)
+			texture:SetWidth(thickness)
+		end
+	end
+	return true
+end
+
 local function append_native_border_signature(parts, db, kind)
+	local style = db.native_borders and db.native_borders[kind]
+	if style and style.style ~= "default" then
+		local r, g, b, a = unpack(style.color)
+		parts[#parts + 1] = table_concat({
+			style.style, tostring(style.thickness), tostring(r), tostring(g), tostring(b), tostring(a),
+		}, ",")
+	end
 	local border_db, rule, relationship = get_native_border_db(db, kind)
 	local r, g, b, a = get_native_border_color(border_db)
 	parts[#parts + 1] = table_concat({
@@ -783,10 +812,13 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 		icon:SetTexCoord(0, 1, 0, 1)
 	end
 	button:SetIcon(icon)
-	if ownership == "combined" then
-		add_native_combined_border(button, db)
-	elseif not add_native_ownership_border(button, db, ownership) then
-		add_native_pitbull_border(button, db, kind)
+	local style = db.native_borders and db.native_borders[kind]
+	if not apply_custom_native_border(button, style, size) then
+		if ownership == "combined" then
+			add_native_combined_border(button, db)
+		elseif not add_native_ownership_border(button, db, ownership) then
+			add_native_pitbull_border(button, db, kind)
+		end
 	end
 
 	local overlay = _G.CreateFrame("Frame", nil, button)

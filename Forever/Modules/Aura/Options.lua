@@ -38,6 +38,13 @@ PitBull4_Aura:SetDefaults({
 	-- own + other auras. Users can opt back into split ownership styling.
 	-- Weapon enchants are managed separately by Blizzard and not part of this cap.
 	native_strict_limit = true,
+	native_borders = {
+		["*"] = {
+			style = "default",
+			thickness = 1,
+			color = { 1, 1, 1, 1 },
+		},
+	},
 	zoom_aura = false,
 	click_through = false,
 	suppress_occ = false,
@@ -1202,6 +1209,58 @@ PitBull4_Aura:SetLayoutOptionsFunction(function(self)
 		PitBull4.Options.UpdateFrames()
 	end
 
+	local function native_border_options(kind, name, order)
+		local function border()
+			return PitBull4.Options.GetLayoutDB(self).native_borders[kind]
+		end
+		local function get_option(info)
+			return border()[info[#info]]
+		end
+		local function set_option(info, value)
+			border()[info[#info]] = value
+			PitBull4.Options.UpdateFrames()
+		end
+		local function not_solid()
+			return border().style ~= "solid"
+		end
+		return {
+			type = "group",
+			name = name,
+			inline = true,
+			order = order,
+			args = {
+				style = {
+					type = "select",
+					name = L["Style"],
+					values = { default = L["Default"], solid = L["Solid border"], none = L["None"] },
+					sorting = { "default", "solid", "none" },
+					get = get_option, set = set_option,
+					order = 1,
+				},
+				thickness = {
+					type = "range",
+					name = L["Border thickness"],
+					min = 1, max = 2, step = 1,
+					get = get_option, set = set_option,
+					disabled = not_solid,
+					order = 2,
+				},
+				color = {
+					type = "color",
+					name = L["Color"],
+					hasAlpha = true,
+					get = function() return unpack(border().color) end,
+					set = function(_, r, g, b, a)
+						border().color = { r, g, b, a }
+						PitBull4.Options.UpdateFrames()
+					end,
+					disabled = not_solid,
+					order = 3,
+				},
+			},
+		}
+	end
+
 	return 	true, 'display', {
 		type = 'group',
 		name = L["Display"],
@@ -1665,6 +1724,19 @@ PitBull4_Aura:SetLayoutOptionsFunction(function(self)
 				hidden = function() return not PitBull4.Options.GetLayoutDB(self).ownership_style.different_size end,
 				order = 6,
 			},
+		},
+	},
+	'native_borders', {
+		type = "group",
+		name = L["Native aura borders"],
+		desc = L["Customize the borders drawn by the native aura renderer for this layout."],
+		hidden = function()
+			return not self.Lorenzo121IsClient or not self:Lorenzo121IsClient()
+		end,
+		args = {
+			buff = native_border_options("buff", L["Buffs"], 1),
+			debuff = native_border_options("debuff", L["Debuffs"], 2),
+			weapon = native_border_options("weapon", L["Weapon enchants"], 3),
 		},
 	},
 	'borders', {
