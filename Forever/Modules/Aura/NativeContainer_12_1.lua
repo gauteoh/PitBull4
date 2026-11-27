@@ -410,9 +410,13 @@ local function get_ownership_icon_size(db, cfg, kind, ownership)
 	return base
 end
 
+local function native_border_hidden(style)
+	return style and (style.style == "none" or (style.style == "solid" and style.thickness <= 0))
+end
+
 local function apply_custom_native_border(button, style, size)
 	if not style or style.style == "default" then return false end
-	if style.style == "none" then return true end
+	if native_border_hidden(style) then return true end
 
 	local thickness = math_min(style.thickness, size / 2)
 	local r, g, b, a = unpack(style.color)
@@ -800,19 +804,20 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 	local cfg = is_buff and db.layout.buff or db.layout.debuff
 	local size = get_ownership_icon_size(db, cfg, kind, ownership)
 	local show_cooldown, show_text = get_display_policy(owner_frame, db, kind)
+	local style = db.native_borders and db.native_borders[kind]
+	local border_hidden = native_border_hidden(style)
 
 	button:SetSize(size, size)
 	button:SetFrameLevel((owner_frame:GetFrameLevel() or 1) + 10)
 
 	local icon = button:CreateTexture(nil, "BACKGROUND")
 	icon:SetAllPoints(button)
-	if db.zoom_aura then
+	if db.zoom_aura or border_hidden then
 		icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	else
 		icon:SetTexCoord(0, 1, 0, 1)
 	end
 	button:SetIcon(icon)
-	local style = db.native_borders and db.native_borders[kind]
 	if not apply_custom_native_border(button, style, size) then
 		if ownership == "combined" then
 			add_native_combined_border(button, db)
@@ -834,7 +839,7 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 		if cooldown.SetDrawSwipe then
 			cooldown:SetDrawSwipe(show_cooldown)
 		end
-		if not show_cooldown and cooldown.SetDrawBling then
+		if (not show_cooldown or border_hidden) and cooldown.SetDrawBling then
 			cooldown:SetDrawBling(false)
 		end
 
@@ -888,9 +893,11 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 		end
 	end
 
-	local dispel = button:CreateTexture(nil, "BORDER")
-	dispel:SetAllPoints(button)
-	button:AddDispelTypeTexture(dispel, NATIVE_DISPEL_TEXTURE_OPTIONS)
+	if not border_hidden then
+		local dispel = button:CreateTexture(nil, "BORDER")
+		dispel:SetAllPoints(button)
+		button:AddDispelTypeTexture(dispel, NATIVE_DISPEL_TEXTURE_OPTIONS)
+	end
 
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)
 	if type(button.SetHideTooltipInCombat) == "function" then button:SetHideTooltipInCombat(false) end

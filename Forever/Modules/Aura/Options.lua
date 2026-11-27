@@ -1240,7 +1240,7 @@ PitBull4_Aura:SetLayoutOptionsFunction(function(self)
 				thickness = {
 					type = "range",
 					name = L["Border thickness"],
-					min = 1, max = 2, step = 1,
+					min = 0, max = 2, step = 1,
 					get = get_option, set = set_option,
 					disabled = not_solid,
 					order = 2,
