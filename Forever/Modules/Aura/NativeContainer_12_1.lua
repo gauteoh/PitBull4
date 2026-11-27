@@ -1399,6 +1399,9 @@ function PitBull4_Aura:Lorenzo121UpdateNativeFrame(frame)
 			if group.container and group.container:GetUnit() ~= desired_unit then
 				pcall(group.container.SetUnit, group.container, desired_unit)
 			end
+			if group.enabled and not group.holder:IsShown() then
+				pcall(group.holder.Show, group.holder)
+			end
 		end
 		return true
 	end
@@ -1436,7 +1439,7 @@ function PitBull4_Aura:Lorenzo121ClearNativeFrame(frame)
 		return
 	end
 	for _, group in pairs(state.groups or {}) do
-		hide_group(group)
+		pcall(group.holder.Hide, group.holder)
 	end
 end
 
