@@ -14,6 +14,7 @@ local timerFrame = CreateFrame("Frame")
 timerFrame:Hide()
 
 local timer = 0
+local provider_update_timer
 timerFrame:SetScript("OnUpdate",function(self, elapsed)
 	timer = timer + elapsed
 	if timer < 0.2 then return end
@@ -47,7 +48,7 @@ function PitBull4_Aura:OnEnable()
 	self:RegisterEvent("GROUP_ROSTER_UPDATE", "Lorenzo121RosterAuraUnitsChanged")
 	self:RegisterEvent("ZONE_CHANGED_NEW_AREA", "Lorenzo121RosterAuraUnitsChanged")
 	if self.Lorenzo121IsClient and self:Lorenzo121IsClient() then
-		self:RegisterEvent("AURA_DATA_PROVIDER_SWITCH", "UpdateAll")
+		self:RegisterEvent("AURA_DATA_PROVIDER_SWITCH")
 	end
 	timerFrame:Show()
 
@@ -59,6 +60,18 @@ end
 
 function PitBull4_Aura:OnDisable()
 	timerFrame:Hide()
+	if provider_update_timer then
+		self:CancelTimer(provider_update_timer)
+		provider_update_timer = nil
+	end
+end
+
+function PitBull4_Aura:AURA_DATA_PROVIDER_SWITCH()
+	if provider_update_timer then return end
+	provider_update_timer = self:ScheduleTimer(function()
+		provider_update_timer = nil
+		self:UpdateAll()
+	end, 0)
 end
 
 function PitBull4_Aura:OnProfileChanged()
