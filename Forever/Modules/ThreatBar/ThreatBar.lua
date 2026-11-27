@@ -2,11 +2,12 @@
 local PitBull4 = _G.PitBull4
 local L = PitBull4.L
 
-local EXAMPLE_VALUE = 0.6
+local EXAMPLE_VALUE = 60
 
 local PitBull4_ThreatBar = PitBull4:NewModule("ThreatBar")
 
-PitBull4_ThreatBar:SetModuleType("bar")
+PitBull4_ThreatBar:SetModuleType("secret_bar")
+PitBull4_ThreatBar.value_max = 100
 PitBull4_ThreatBar:SetName(L["Threat bar"])
 PitBull4_ThreatBar:SetDescription(L["Show a threat bar."])
 PitBull4_ThreatBar:SetDefaults({
@@ -37,7 +38,7 @@ local ACCEPTABLE_CLASSIFICATIONS = {
 }
 
 local function check_classification(frame)
-	local classification = frame.is_singleton and frame.unit or frame.header.unit_group
+	local classification = frame.is_singleton and frame.unit or (frame.header and frame.header.unit_group)
 	return ACCEPTABLE_CLASSIFICATIONS[classification]
 end
 
@@ -54,15 +55,19 @@ function PitBull4_ThreatBar:UNIT_PET(_, unit)
 end
 
 function PitBull4_ThreatBar:GetValue(frame)
-	if not check_classification(frame) or (not self:GetLayoutDB(frame).show_solo and not player_in_group) then
+	if not check_classification(frame) then
 		return nil
 	end
 
-	local _, _, scaled_percent = UnitDetailedThreatSituation(frame.unit, "target")
-	if not scaled_percent then
-		return nil
+	if self:GetLayoutDB(frame).show_solo or player_in_group then
+		local _, _, scaled_percent = UnitDetailedThreatSituation(frame.unit, "target")
+		if issecretvalue(scaled_percent) or scaled_percent ~= nil then
+			return scaled_percent
+		end
 	end
-	return scaled_percent / 100
+	if frame.force_show then
+		return self:GetExampleValue(frame)
+	end
 end
 function PitBull4_ThreatBar:GetExampleValue(frame)
 	if frame and not check_classification(frame) then
@@ -74,7 +79,7 @@ end
 function PitBull4_ThreatBar:GetColor(frame, value)
 	if frame.unit and UnitExists(frame.unit) then
 		local _, status = UnitDetailedThreatSituation(frame.unit, "target")
-		if status then
+		if not issecretvalue(status) and status ~= nil then
 			return GetThreatStatusColor(status)
 		end
 	end

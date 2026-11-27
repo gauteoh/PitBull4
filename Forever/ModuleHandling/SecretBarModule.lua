@@ -246,7 +246,7 @@ function BarModule:UpdateFrame(frame)
 	if frame.unit and not UnitExists(frame.unit) and frame.force_show and self.GetExampleValue then
 		value, extra, icon = self:GetExampleValue(frame)
 	end
-	if not value then
+	if not issecretvalue(value) and not value then
 		return self:ClearFrame(frame)
 	end
 	self.value = value
@@ -257,6 +257,7 @@ function BarModule:UpdateFrame(frame)
 	local made_control = not control
 	if made_control then
 		control = PitBull4.Controls.MakeStatusBar(frame)
+		control:SetMinMaxValues(0, self.value_max or 1)
 		frame[id] = control
 	end
 
