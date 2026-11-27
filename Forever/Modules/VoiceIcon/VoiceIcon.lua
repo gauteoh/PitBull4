@@ -5,6 +5,7 @@ local L = PitBull4.L
 -- luacheck: globals VoiceActivityManager
 
 local PitBull4_VoiceIcon = PitBull4:NewModule("VoiceIcon")
+local registered_guids = setmetatable({}, { __mode = "k" })
 
 PitBull4_VoiceIcon:SetModuleType("indicator")
 PitBull4_VoiceIcon:SetName(L["Voice icon"])
@@ -37,6 +38,13 @@ local function resetterFunc(pool, icon)
 	end
 end
 
+local function unregister(frame)
+	if registered_guids[frame] then
+		registered_guids[frame] = nil
+		VoiceActivityManager:UnregisterFrameForVoiceActivityNotifications(frame)
+	end
+end
+
 function PitBull4_VoiceIcon:ClearFrame(frame)
 	if not VoiceActivityManager then return end
 
@@ -47,7 +55,7 @@ function PitBull4_VoiceIcon:ClearFrame(frame)
 		return true
 	end
 
-	VoiceActivityManager:UnregisterFrameForVoiceActivityNotifications(frame)
+	unregister(frame)
 
 	return false
 end
@@ -61,7 +69,7 @@ function PitBull4_VoiceIcon:UpdateFrame(frame)
 
 	-- Config mode
 	if frame.force_show then
-		VoiceActivityManager:UnregisterFrameForVoiceActivityNotifications(frame)
+		unregister(frame)
 
 		local control = frame.VoiceIcon
 		local made_control = not control
@@ -83,9 +91,18 @@ function PitBull4_VoiceIcon:UpdateFrame(frame)
 		self:ClearFrame(frame)
 	end
 
-	if not frame.unit or not UnitInAnyGroup(frame.unit) then
+	local guid = frame.guid
+	if issecretvalue(guid) or not guid then
 		return self:ClearFrame(frame)
 	end
+
+	local in_group = UnitInAnyGroup(frame.unit)
+	if issecretvalue(in_group) or not in_group then
+		return self:ClearFrame(frame)
+	end
+
+	if registered_guids[frame] == guid then return false end
+	unregister(frame)
 
 	-- Manually create the pool so we can set a reset function
 	if not VoiceActivityManager.externalNotificationTemplates["VoiceActivityNotificationPitBull4Template"] then
@@ -93,7 +110,8 @@ function PitBull4_VoiceIcon:UpdateFrame(frame)
 		VoiceActivityManager.externalNotificationTemplates["VoiceActivityNotificationPitBull4Template"] = true
 	end
 	-- Just use the Blizzard system. The API has come a long way since UnitIsTalking(unit)
-	VoiceActivityManager:RegisterFrameForVoiceActivityNotifications(frame, frame.guid, nil, "VoiceActivityNotificationPitBull4Template", "Button", notificationCreatedCallback)
+	VoiceActivityManager:RegisterFrameForVoiceActivityNotifications(frame, guid, nil, "VoiceActivityNotificationPitBull4Template", "Button", notificationCreatedCallback)
+	registered_guids[frame] = guid
 
 	-- Layout updates are performed in the callbacks
 	return false
