@@ -13,7 +13,6 @@ PitBull4_HideBlizzard:SetDescription(L["Hide Blizzard frames that are no longer 
 PitBull4_HideBlizzard:SetDefaults({}, {
 	player = true,
 	runebar = true,
-	party = true,
 	raid = false,
 	target = true,
 	focus = true,
@@ -135,33 +134,6 @@ if ClassicExpansionAtLeast(LE_EXPANSION_CATACLYSM) then
 	function hiders:runebar()
 		simple_hook_frames(RuneFrame, WarlockPowerFrame, MonkHarmonyBarFrame, PaladinPowerBarFrame, MageArcaneChargesFrame, EssencePlayerFrame)
 	end
-end
-
-function hiders:party()
-	if PartyFrame then
-		hook_frames(false, PartyFrame)
-		for memberFrame in PartyFrame.PartyMemberFramePool:EnumerateActive() do
-			if memberFrame.HealthBarContainer then -- XXX wow_tww
-				hook_frames(false, memberFrame, memberFrame.HealthBarContainer.HealthBar, memberFrame.ManaBar)
-			else
-				hook_frames(false, memberFrame, memberFrame.HealthBar, memberFrame.ManaBar)
-			end
-		end
-		PartyFrame.PartyMemberFramePool:ReleaseAll()
-	else
-		for i = 1, MAX_PARTY_MEMBERS do
-			local name = "PartyMemberFrame" .. i
-			hook_frames(false, _G[name], _G[name .. "HealthBar"], _G[name .. "ManaBar"])
-		end
-	end
-
-	-- Forever v55: do not unregister UIParent's roster event or reparent,
-	-- unregister, or install OnShow hooks on Blizzard's CompactPartyFrame.
-	-- Edit Mode resets this protected frame on exit, including when the user
-	-- toggles the Personal Resource Display. Mutating its lifecycle here can
-	-- taint the subsequent CompactUnitFrame_UpdateHealthColor comparison.
-	-- Blizzard may show the compact party frame until the user hides it through
-	-- Blizzard's own settings; prefer that over a potentially stuck Edit Mode.
 end
 
 do
@@ -349,13 +321,6 @@ PitBull4_HideBlizzard:SetGlobalOptionsFunction(function(self)
 		get = get,
 		set = set,
 		disabled = not ClassicExpansionAtLeast(LE_EXPANSION_CATACLYSM),
-		hidden = hidden,
-	}, 'party', {
-		type = 'toggle',
-		name = L["Party"],
-		desc = L["Hide the standard party frames."],
-		get = get,
-		set = set,
 		hidden = hidden,
 	}, 'raid', {
 		type = 'toggle',
