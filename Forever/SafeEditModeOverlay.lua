@@ -1166,26 +1166,14 @@ function SafeEditMode:Initialize()
 	if initialized then return end
 	initialized = true
 
-	if _G.EventRegistry and type(_G.EventRegistry.RegisterCallback) == "function" then
-		local pending
-		local function sync_edit_mode()
-			if pending then return end
-			pending = true
-			C_Timer.After(0, function()
-				pending = nil
-				local active = is_blizzard_edit_mode_active()
-				if active ~= blizzard_edit_mode_active then
-					if active then
-						SafeEditMode:OnEditModeEnter()
-					else
-						SafeEditMode:OnEditModeExit()
-					end
-				end
-			end)
+	C_Timer.NewTicker(0.2, function()
+		local active = is_blizzard_edit_mode_active()
+		if active and not blizzard_edit_mode_active then
+			self:OnEditModeEnter()
+		elseif not active and blizzard_edit_mode_active then
+			self:OnEditModeExit()
 		end
-		_G.EventRegistry:RegisterCallback("EditMode.Enter", sync_edit_mode)
-		_G.EventRegistry:RegisterCallback("EditMode.Exit", sync_edit_mode)
-	end
+	end)
 
 	if PitBull4.db and type(PitBull4.db.RegisterCallback) == "function" then
 		PitBull4.db.RegisterCallback(self, "OnProfileChanged")
