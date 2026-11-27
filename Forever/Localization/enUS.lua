@@ -1026,6 +1026,7 @@ L["Stealable"] = true
 L["Strata"] = true
 L["Style"] = true
 L["Solid border"] = true
+L["Blizzard dispel colors"] = true
 L["Summon icon"] = true
 L["Suppress cooldown numbers"] = true
 L["Swap with owner"] = true

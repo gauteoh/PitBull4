@@ -7,3 +7,5 @@ To show the five-second mana regeneration delay, open `/pitbull`, select **Modul
 To customize aura borders, open the layout's **Aura → Native aura borders** settings. Select **Solid border** for buffs, debuffs, or weapon enchants, then choose a thickness from 0 to 2 pixels and a color with opacity. Choose **None** or set thickness to 0 for cropped icons without the Blizzard dispel outline or cooldown flash. The **Default** style uses the layout's existing border settings. These controls apply while the native renderer is active.
 
 The Forever runtime is based on [Rumorix/PitBull4-Forever v064](https://github.com/Rumorix/PitBull4-Forever). Its client-specific files live under `Forever/`. The load manifest reuses shared files and the existing packaged libraries wherever possible. Forever uses LuaTexts for unit text.
+
+Choose **Blizzard dispel colors** to let Blizzard draw the border according to the aura's dispel type. Auras without a dispel type appear without an outline in this mode.

@@ -161,6 +161,13 @@ local NATIVE_DISPEL_TEXTURE_OPTIONS = {
 	showWithoutDispelType = false,
 }
 
+local BLIZZARD_AURA_BORDER_OPTIONS = {
+	showAlways = false,
+	showWhenHarmful = true,
+	showWhenHelpful = true,
+	showWithoutDispelType = false,
+}
+
 local growth_map = {
 	left_up = { axis = "Horizontal", horizontal = "Left", vertical = "Up" },
 	left_down = { axis = "Horizontal", horizontal = "Left", vertical = "Down" },
@@ -416,7 +423,7 @@ end
 
 local function apply_custom_native_border(button, style, size)
 	if not style or style.style == "default" then return false end
-	if native_border_hidden(style) then return true end
+	if style.style == "blizzard" or native_border_hidden(style) then return true end
 
 	local thickness = math_min(style.thickness, size / 2)
 	local r, g, b, a = unpack(style.color)
@@ -896,7 +903,9 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 	if not border_hidden then
 		local dispel = button:CreateTexture(nil, "BORDER")
 		dispel:SetAllPoints(button)
-		button:AddDispelTypeTexture(dispel, NATIVE_DISPEL_TEXTURE_OPTIONS)
+		local dispel_options = style and style.style == "blizzard"
+			and BLIZZARD_AURA_BORDER_OPTIONS or NATIVE_DISPEL_TEXTURE_OPTIONS
+		button:AddDispelTypeTexture(dispel, dispel_options)
 	end
 
 	button:SetTooltipAnchorPoint("ANCHOR_BOTTOMRIGHT", 0, 0)

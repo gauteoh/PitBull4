@@ -1232,8 +1232,13 @@ PitBull4_Aura:SetLayoutOptionsFunction(function(self)
 				style = {
 					type = "select",
 					name = L["Style"],
-					values = { default = L["Default"], solid = L["Solid border"], none = L["None"] },
-					sorting = { "default", "solid", "none" },
+					values = {
+						default = L["Default"],
+						blizzard = L["Blizzard dispel colors"],
+						solid = L["Solid border"],
+						none = L["None"],
+					},
+					sorting = { "default", "blizzard", "solid", "none" },
 					get = get_option, set = set_option,
 					order = 1,
 				},
