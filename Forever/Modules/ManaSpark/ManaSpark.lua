@@ -13,27 +13,7 @@ timerFrame:Hide()
 
 local MANA = Enum.PowerType.Mana
 local REGEN_DELAY = 5
-local EVENT_WINDOW = 0.5
-
-local current_mana
-local spent_at
-local cast_at
 local started_at
-
-local function read_mana()
-	local mana = UnitPower("player", MANA)
-	if not issecretvalue(mana) then
-		return mana
-	end
-end
-
-local function match_cast_to_mana_loss()
-	if cast_at and spent_at and math.abs(cast_at - spent_at) <= EVENT_WINDOW then
-		started_at = cast_at
-		cast_at, spent_at = nil, nil
-		timerFrame:Show()
-	end
-end
 
 timerFrame:SetScript("OnUpdate", function(self)
 	PitBull4_ManaSpark:UpdateForUnitID("player")
@@ -44,16 +24,12 @@ timerFrame:SetScript("OnUpdate", function(self)
 end)
 
 function PitBull4_ManaSpark:OnEnable()
-	current_mana = read_mana()
 	self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", nil, "player")
-	self:RegisterUnitEvent("UNIT_POWER_FREQUENT", nil, "player")
-	self:RegisterUnitEvent("UNIT_MAXPOWER", "ResetManaSample", "player")
-	self:RegisterUnitEvent("UNIT_DISPLAYPOWER", "ResetManaSample", "player")
 end
 
 function PitBull4_ManaSpark:OnDisable()
 	timerFrame:Hide()
-	current_mana, spent_at, cast_at, started_at = nil, nil, nil, nil
+	started_at = nil
 end
 
 function PitBull4_ManaSpark:UpdateFrame(frame)
@@ -68,11 +44,6 @@ function PitBull4_ManaSpark:UpdateFrame(frame)
 		if not bar or issecretvalue(power_type) or power_type ~= MANA then
 			return self:ClearFrame(frame)
 		end
-	end
-
-	local mana, max_mana = read_mana(), UnitPowerMax("player", MANA)
-	if not mana or issecretvalue(max_mana) or not max_mana or mana >= max_mana then
-		return self:ClearFrame(frame)
 	end
 
 	local elapsed = GetTime() - started_at
@@ -137,28 +108,23 @@ end
 
 PitBull4_ManaSpark.OnHide = PitBull4_ManaSpark.ClearFrame
 
-function PitBull4_ManaSpark:ResetManaSample()
-	current_mana = read_mana()
-	spent_at, cast_at = nil, nil
-end
+function PitBull4_ManaSpark:UNIT_SPELLCAST_SUCCEEDED(_, unit, _, spell_id)
+	if issecretvalue(unit) or unit ~= "player" or issecretvalue(spell_id) or not spell_id then return end
 
-function PitBull4_ManaSpark:UNIT_POWER_FREQUENT(_, unit, power_type)
-	if issecretvalue(unit) or unit ~= "player" or issecretvalue(power_type) or power_type ~= "MANA" then return end
+	local costs = C_Spell.GetSpellPowerCost(spell_id)
+	if issecretvalue(costs) or not costs then return end
 
-	local mana = read_mana()
-	if mana and current_mana and mana < current_mana then
-		spent_at = GetTime()
-		match_cast_to_mana_loss()
-	elseif not mana then
-		spent_at, cast_at, started_at = nil, nil, nil
+	for _, info in ipairs(costs) do
+		if not issecretvalue(info) then
+			local power_type, cost = info.type, info.cost
+			if not issecretvalue(power_type) and power_type == MANA and
+				not issecretvalue(cost) and cost and cost > 0 then
+				started_at = GetTime()
+				timerFrame:Show()
+				return
+			end
+		end
 	end
-	current_mana = mana
-end
-
-function PitBull4_ManaSpark:UNIT_SPELLCAST_SUCCEEDED(_, unit)
-	if issecretvalue(unit) or unit ~= "player" then return end
-	cast_at = GetTime()
-	match_cast_to_mana_loss()
 end
 
 PitBull4_ManaSpark:SetLayoutOptionsFunction(function(self) end)
