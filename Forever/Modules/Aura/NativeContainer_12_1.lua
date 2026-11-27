@@ -420,7 +420,7 @@ local function get_ownership_icon_size(db, cfg, kind, ownership)
 end
 
 local function native_border_hidden(style)
-	return style and (style.style == "none" or (style.style == "solid" and style.thickness <= 0))
+	return style and (style.style == "none" or (style.style ~= "default" and style.thickness <= 0))
 end
 
 local function create_native_border_edges(button, size, thickness, initialize)
@@ -445,7 +445,7 @@ local function apply_custom_native_border(button, style, size)
 	if native_border_hidden(style) then return true end
 
 	if style.style == "blizzard" then
-		create_native_border_edges(button, size, 1, function(texture)
+		create_native_border_edges(button, size, style.thickness, function(texture)
 			texture:SetTexture([[Interface\Buttons\WHITE8X8]])
 			button:AddDispelTypeTexture(texture, BLIZZARD_AURA_BORDER_OPTIONS)
 		end)
@@ -828,13 +828,14 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 	local show_cooldown, show_text = get_display_policy(owner_frame, db, kind)
 	local style = db.native_borders and db.native_borders[kind]
 	local border_hidden = native_border_hidden(style)
+	local blizzard_border = style and style.style == "blizzard"
 
 	button:SetSize(size, size)
 	button:SetFrameLevel((owner_frame:GetFrameLevel() or 1) + 10)
 
 	local icon = button:CreateTexture(nil, "BACKGROUND")
 	icon:SetAllPoints(button)
-	if db.zoom_aura or border_hidden then
+	if db.zoom_aura or border_hidden or blizzard_border then
 		icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	else
 		icon:SetTexCoord(0, 1, 0, 1)
@@ -915,7 +916,7 @@ local function initialize_native_button(button, owner_frame, kind, ownership)
 		end
 	end
 
-	if not border_hidden and (not style or style.style ~= "blizzard") then
+	if not border_hidden and not blizzard_border then
 		local dispel = button:CreateTexture(nil, "BORDER")
 		dispel:SetAllPoints(button)
 		button:AddDispelTypeTexture(dispel, NATIVE_DISPEL_TEXTURE_OPTIONS)

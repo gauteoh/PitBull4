@@ -8,4 +8,4 @@ To customize aura borders, open the layout's **Aura → Native aura borders** se
 
 The Forever runtime is based on [Rumorix/PitBull4-Forever v064](https://github.com/Rumorix/PitBull4-Forever). Its client-specific files live under `Forever/`. The load manifest reuses shared files and the existing packaged libraries wherever possible. Forever uses LuaTexts for unit text.
 
-Choose **Blizzard dispel colors** to let Blizzard draw the border according to the aura's dispel type. Auras without a dispel type appear without an outline in this mode.
+Choose **Blizzard dispel colors** to use Blizzard's color for each dispel type, then set the outline thickness from 0 to 2 pixels. Auras without a dispel type appear without an outline in this mode.
